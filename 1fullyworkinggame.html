@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic‑Tac‑Toe — Premium</title>
+  <meta name="theme-color" content="#071028">
+  <style>
+    :root{
+      --bg-1: #071028; --bg-2:#0f1724; --glass: rgba(255,255,255,0.06);
+      --muted:#94a3b8; --accent1:#7c3aed; --accent2:#06b6d4;
+      --x-color: #ff7a45; --o-color:#60a5fa;
+      --glass-card: rgba(255,255,255,0.02);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial; -webkit-font-smoothing:antialiased;
+      background: radial-gradient(900px 500px at 10% 10%, rgba(124,58,237,0.12), transparent), linear-gradient(180deg,var(--bg-1),var(--bg-2));
+      color: #e6eef8; display:flex; align-items:center; justify-content:center; padding:28px;
+    }
+
+    /* App shell (glass) */
+    .app{width:100%;max-width:1100px;border-radius:18px;padding:18px;display:grid;grid-template-columns:360px 1fr;gap:20px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.008)); border:1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 12px 40px rgba(2,6,23,0.7); backdrop-filter: blur(8px);
+    }
+
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:20px}
+    h1{margin:0;font-size:18px}
+    .lead{margin:0;color:var(--muted);font-size:13px}
+
+    .card{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:16px; border-radius:12px; border:1px solid rgba(255,255,255,0.03)}
+    .controls{display:flex;flex-direction:column;gap:12px}
+    label{font-size:13px;color:var(--muted)}
+    select,button{background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px}
+    .row{display:flex;gap:8px}
+
+    .stats{display:flex;gap:10px;margin-top:8px}
+    .stat{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:10px;border-radius:10px;min-width:80px;text-align:center}
+    .small{font-size:12px;color:var(--muted)}
+
+    .arena{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:flex-start;padding:6px}
+    .meta{display:flex;justify-content:space-between;width:100%;align-items:center}
+    .board-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+    .board{display:grid;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,0.03)}
+    .cell{width:88px;height:88px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;user-select:none;transition:transform .12s ease, background .12s ease, box-shadow .12s ease}
+    .cell:hover{transform:translateY(-6px)}
+    .cell.win{background:linear-gradient(90deg, rgba(22,163,74,0.12), rgba(124,58,237,0.04));box-shadow:0 18px 40px rgba(16,185,129,0.06)}
+    .cell.dim{opacity:0.14}
+
+    .icon-x svg{width:56px;height:56px;display:block}
+    .icon-o svg{width:64px;height:64px;display:block}
+    .mark-x{filter: drop-shadow(0 12px 30px rgba(255,122,69,0.12));transform-origin:center;animation:pop .18s ease}
+    .mark-o{filter: drop-shadow(0 12px 30px rgba(96,165,250,0.12));transform-origin:center;animation:pop .18s ease}
+    @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
+
+    .win-line{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+    .win-line svg{width:100%;height:100%}
+    .hidden{display:none}
+
+    .toolbar{display:flex;gap:8px}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:10px}
+    .leader{margin-top:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:10px;border-radius:10px}
+    .lead-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,0.02)}
+
+    #fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+    /* Floating Restart Button */
+    .floating-restart { position: fixed; bottom: 22px; right: 22px; padding: 14px 16px; background: linear-gradient(135deg,#7c3aed,#06b6d4); color: #fff; border: none; border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); cursor:pointer; z-index:9999; }
+    .floating-restart:hover{ transform: scale(1.06);} 
+
+    /* Animated board reset */
+    .board-reset{ animation: fadeOutIn .6s ease; }
+    @keyframes fadeOutIn { 0%{opacity:1; transform:scale(1);} 50%{opacity:0; transform:scale(.85);} 100%{opacity:1; transform:scale(1);} }
+
+    /* history panel */
+    #historyPanel{ margin-top:14px; background: rgba(255,255,255,0.02); padding:10px; border-radius:10px; max-height:180px; overflow:auto}
+    .hist-item{ font-size:13px; padding:6px; border-bottom:1px solid rgba(255,255,255,0.02)}
+
+    /* Responsive */
+    @media (max-width:920px){ .app{grid-template-columns:1fr;} .cell{width:64px;height:64px} }
+
+    /* Light theme */
+    body.light{ color:#09233b; background: linear-gradient(135deg,#f8fafc,#e6f0ff); }
+    body.neon{ background: linear-gradient(135deg,#020617,#0f0826); }
+    body.neon .logo{ background: linear-gradient(135deg,#00f5a0,#00d2ff);}    
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div class="brand"><div class="logo">TT</div><div><h1>Mindful Tic‑Tac‑Toe — Premium</h1><div class="lead">Local • SVG icons • Animated win • PWA-ready</div></div></div>
+      <div class="toolbar"><div class="small">Turn: <strong id="turnIndicator">X</strong></div><div>
+        <select id="themeSelect" title="Theme"><option value="dark">Dark</option><option value="light">Light</option><option value="neon">Neon</option></select>
+      </div></div>
+    </header>
+
+    <aside class="card">
+      <div class="controls">
+        <div><label>Mode</label><div class="row"><button class="ghost" data-mode="pvp">Local (2 players)</button><button class="ghost" data-mode="pve">CPU</button></div></div>
+        <div><label>Board</label><div class="row"><select id="boardSize"><option value="3">3 × 3</option><option value="4">4 × 4</option></select></div></div>
+        <div><label>AI Difficulty</label><select id="aiDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div>
+        <div><label>First</label><div class="row"><button class="ghost" data-first="X">X</button><button class="ghost" data-first="O">O</button></div></div>
+        <div><label>Sound</label><div class="row"><button id="soundToggle" class="ghost">Sound: On</button></div></div>
+        <div class="row"><button id="undoBtn" class="ghost">Undo</button><button id="redoBtn" class="ghost">Redo</button><button id="restartBtn" class="ghost">Restart</button><button id="newGameBtn" class="ghost">New Game</button></div>
+        <div class="leader"><div class="small">Leaderboard (local)</div><div id="leaderboard"></div></div>
+        <button id="clearHistoryBtn" class="ghost" style="margin-bottom:10px;">Clear History</button>
+<div id="historyPanel"></div>
+      </div>
+    </aside>
+
+    <main class="arena">
+      <div class="meta"><div class="small">Status: <span id="status">Ready</span></div><div class="small">Time: <span id="timer">00:00</span></div></div>
+      <div class="board-wrap">
+        <canvas id="fx"></canvas>
+        <div id="board" class="board" aria-label="tic tac toe board"></div>
+        <div id="winLine" class="win-line hidden" aria-hidden="true"></div>
+      </div>
+      <div style="width:100%;display:flex;justify-content:space-between;gap:12px;margin-top:8px"><div class="small">Streak: <span id="streak">0</span></div><div class="small">Best: <span id="best">0</span></div></div>
+    </main>
+  </div>
+
+  <!-- SVG templates -->
+  <template id="svgX"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6 6 L18 18 M6 18 L18 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
+  <template id="svgO"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="12" fill="none" stroke="currentColor" stroke-width="5"/></svg></template>
+
+  <button class="floating-restart" id="floatingRestart">⟳</button>
+
+  <script>
+    // Utilities
+    const q = (s,el=document)=>el.querySelector(s);
+    const qa = (s,el=document)=>Array.from(el.querySelectorAll(s));
+
+    // Elements
+    const boardEl = q('#board');
+    const statusEl = q('#status');
+    const turnEl = q('#turnIndicator');
+    const winLineEl = q('#winLine');
+    const leaderboardEl = q('#leaderboard');
+    const historyPanel = q('#historyPanel');
+    const fxCanvas = q('#fx');
+
+    // Config + state
+    let config = { size:3, mode:'pve', aiDifficulty:'hard', first:'X', sound:true, theme:'dark' };
+    let state = { board:[], turn:'X', over:false, winner:null, history:[], future:[], scores:{X:0,O:0,D:0}, streak:0, best:0, startTs:null };
+
+    // Audio
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playClick(){ if(!config.sound) return; try{ const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.type='sine'; o.frequency.value=660; g.gain.value=0.02; o.start(); o.stop(audioCtx.currentTime+0.06);}catch(e){} }
+    function playWin(){ if(!config.sound) return; try{ const o1=audioCtx.createOscillator(), o2=audioCtx.createOscillator(); const g=audioCtx.createGain(); o1.connect(g); o2.connect(g); g.connect(audioCtx.destination); o1.frequency.value=880; o2.frequency.value=660; g.gain.value=0.03; o1.start(); o2.start(); o1.stop(audioCtx.currentTime+0.18); o2.stop(audioCtx.currentTime+0.18);}catch(e){} }
+
+    // Init board
+    function createBoard(n){ config.size = n; state.board = Array(n*n).fill(null); state.history=[]; state.future=[]; state.over=false; state.winner=null; state.turn=config.first; renderBoard(); updateUI(); startTimer(); }
+
+    function renderBoard(){ boardEl.style.gridTemplateColumns = `repeat(${config.size}, 1fr)`; boardEl.innerHTML=''; for(let i=0;i<config.size*config.size;i++){ const c = document.createElement('button'); c.className='cell'; c.dataset.idx=i; c.setAttribute('aria-label','cell '+(i+1)); c.addEventListener('click', ()=> onCellClick(i)); const val = state.board[i]; if(val){ const tpl = q(val==='X'?'#svgX':'#svgO'); const node = tpl.content.cloneNode(true); const wrap = document.createElement('div'); wrap.className = val==='X' ? 'icon-x mark-x' : 'icon-o mark-o'; wrap.style.color = val==='X' ? getComputedStyle(document.documentElement).getPropertyValue('--x-color') || '#ff7a45' : getComputedStyle(document.documentElement).getPropertyValue('--o-color') || '#60a5fa'; wrap.appendChild(node); c.appendChild(wrap); } boardEl.appendChild(c);} }
+
+    function updateUI(){ turnEl.textContent = state.turn; statusEl.textContent = state.over ? (state.winner? `${state.winner} wins!` : 'Draw') : 'Playing'; q('#streak').textContent = state.streak; q('#best').textContent = state.best; qa('.cell').forEach(el=>el.classList.remove('win','dim'));
+      if(state.over && state.winner){ const lines = winningLines(config.size); for(const line of lines){ const [a,b,c] = line; if(state.board[a] && state.board[a]===state.board[b] && state.board[b]===state.board[c]){ line.forEach(i=> boardEl.children[i].classList.add('win')); drawWinLine(line); break; } } qa('.cell').forEach(el=>{ if(!el.classList.contains('win')) el.classList.add('dim') }); } else { hideWinLine(); } saveLeaderboard(); renderLeaderboard(); }
+
+    // Game logic
+    function onCellClick(i){ if(state.over) return; if(state.board[i]) return; makeMove(i,state.turn); if(!state.over && config.mode==='pve' && state.turn!=='X') setTimeout(aiMove,260); }
+    function makeMove(i,player){ state.history.push({board: state.board.slice(), turn: state.turn}); state.future=[]; state.board[i]=player; playClick(); const win = checkWin(state.board,config.size); if(win){ state.over=true; state.winner=player; state.scores[player]++; state.streak = (player===config.first)? state.streak+1 : 0; state.best = Math.max(state.best,state.streak); playWin(); celebrate(); pushHistory(state.winner+' Wins'); } else if(state.board.every(Boolean)){ state.over=true; state.winner=null; state.scores.D++; state.streak=0; pushHistory('Draw'); } else { state.turn = (player==='X') ? 'O' : 'X'; } renderBoard(); updateUI(); }
+    function undo(){ if(state.history.length===0) return; const last = state.history.pop(); state.future.push({board: state.board.slice(), turn: state.turn}); state.board = last.board.slice(); state.turn = last.turn; state.over=false; state.winner=null; renderBoard(); updateUI(); }
+    function redo(){ if(state.future.length===0) return; const next = state.future.pop(); state.history.push({board: state.board.slice(), turn: state.turn}); state.board = next.board.slice(); state.turn = next.turn; state.over=false; state.winner=null; renderBoard(); updateUI(); }
+
+    function winningLines(n){ const lines=[]; for(let r=0;r<n;r++){ for(let c=0;c<=n-3;c++){ const a = r*n + c; lines.push([a, a+1, a+2]); }} for(let c=0;c<n;c++){ for(let r=0;r<=n-3;r++){ const a = r*n + c; lines.push([a, a+n, a+2*n]); }} for(let r=0;r<=n-3;r++){ for(let c=0;c<=n-3;c++){ const a = r*n + c; lines.push([a, a+n+1, a+2*(n+1)]); }} for(let r=0;r<=n-3;r++){ for(let c=2;c<n;c++){ const a = r*n + c; lines.push([a, a+n-1, a+2*(n-1)]); }} return lines; }
+    function checkWin(board,n){ const lines = winningLines(n); for(const line of lines){ const [a,b,c] = line; if(board[a] && board[a]===board[b] && board[b]===board[c]) return true; } return false; }
+
+    // AI
+    function aiMove(){ if(state.over) return; const difficulty = config.aiDifficulty; let idx = -1; if(difficulty==='easy'){ idx = randomEmpty(); } else if(difficulty==='medium'){ idx = findWinningMove('O') ?? findWinningMove('X') ?? randomEmpty(); } else { if(config.size===3){ idx = minimaxRoot(state.board.slice(), 'O'); } else { idx = findWinningMove('O') ?? findWinningMove('X') ?? randomEmpty(); } } if(idx===undefined || idx<0) idx = randomEmpty(); makeMove(idx, state.turn); }
+    function randomEmpty(){ const empties = state.board.map((v,i)=> v?null:i).filter(v=>v!==null); return empties[Math.floor(Math.random()*empties.length)]; }
+    function findWinningMove(player){ for(let i=0;i<state.board.length;i++){ if(!state.board[i]){ const copy = state.board.slice(); copy[i]=player; if(checkWin(copy, config.size)) return i; } } return null; }
+    function minimaxRoot(board,player){ let bestVal=-Infinity, bestMove=-1; for(let i=0;i<board.length;i++){ if(!board[i]){ board[i]=player; const val = minimax(board,0,false); board[i]=null; if(val>bestVal){ bestVal=val; bestMove=i; } } } return bestMove; }
+    function minimax(board,depth,isMax){ const n=config.size; if(checkWin(board,n)){ const last = isMax ? 'X' : 'O'; return (last==='O') ? 10-depth : depth-10; } if(board.every(Boolean)) return 0; if(isMax){ let best=-Infinity; for(let i=0;i<board.length;i++){ if(!board[i]){ board[i]='O'; best=Math.max(best, minimax(board, depth+1, false)); board[i]=null; } } return best; } else { let best=Infinity; for(let i=0;i<board.length;i++){ if(!board[i]){ board[i]='X'; best=Math.min(best, minimax(board, depth+1, true)); board[i]=null; } } return best; } }
+
+    // Win line drawing
+    function drawWinLine(line){ const rect = boardEl.getBoundingClientRect(); if(rect.width===0) return; const coords = line.map(i=>{ const el = boardEl.children[i]; const r = el.getBoundingClientRect(); return {x: r.left + r.width/2 - rect.left, y: r.top + r.height/2 - rect.top}; }); const svgNS='http://www.w3.org/2000/svg'; const svg = document.createElementNS(svgNS,'svg'); svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`); const path = document.createElementNS(svgNS,'path'); path.setAttribute('d', `M ${coords[0].x} ${coords[0].y} L ${coords[2].x} ${coords[2].y}`); path.setAttribute('stroke', 'rgba(255,255,255,0.95)'); path.setAttribute('stroke-width', Math.max(6, rect.width/40)); path.setAttribute('stroke-linecap','round'); path.setAttribute('fill','none'); path.style.filter='drop-shadow(0 8px 30px rgba(0,0,0,0.4))'; const len = Math.hypot(coords[2].x-coords[0].x, coords[2].y-coords[0].y); path.style.strokeDasharray = len; path.style.strokeDashoffset = len; path.style.transition = 'stroke-dashoffset 700ms cubic-bezier(.22,.9,.28,1)'; svg.appendChild(path); winLineEl.innerHTML=''; winLineEl.appendChild(svg); winLineEl.classList.remove('hidden'); requestAnimationFrame(()=>{ path.style.strokeDashoffset = '0'; }); }
+    function hideWinLine(){ winLineEl.classList.add('hidden'); winLineEl.innerHTML=''; }
+
+    // Confetti particles
+    const fx = fxCanvas.getContext ? fxCanvas.getContext('2d') : null;
+    function resizeFx(){ fxCanvas.width = boardEl.clientWidth; fxCanvas.height = boardEl.clientHeight; fxCanvas.style.width = boardEl.clientWidth+'px'; fxCanvas.style.height = boardEl.clientHeight+'px'; }
+    window.addEventListener('resize', resizeFx);
+    function celebrate(){ if(!fx) return; resizeFx(); playWin(); const particles=[]; const count=60; for(let i=0;i<count;i++){ particles.push({x: Math.random()*fxCanvas.width, y: -10, vx:(Math.random()-0.5)*6, vy:Math.random()*4+2, r:Math.random()*6+4, c: ['#ff7a45','#60a5fa','#ffd166','#7c3aed'][Math.floor(Math.random()*4)]}); } let t=0; const id = setInterval(()=>{ t++; fx.clearRect(0,0,fxCanvas.width,fxCanvas.height); for(const p of particles){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.12; fx.beginPath(); fx.fillStyle=p.c; fx.ellipse(p.x,p.y,p.r,p.r,0,0,Math.PI*2); fx.fill(); } if(t>120){ clearInterval(id); fx.clearRect(0,0,fxCanvas.width,fxCanvas.height); } },16); }
+
+    // Leaderboard
+    function saveLeaderboard(){ const data = JSON.parse(localStorage.getItem('ttt_leader')||'{}'); data.best = Math.max(data.best||0, state.best||0); localStorage.setItem('ttt_leader', JSON.stringify(data)); }
+    function renderLeaderboard(){ const data = JSON.parse(localStorage.getItem('ttt_leader')||'{}'); leaderboardEl.innerHTML = `<div class="lead-item"><div>Best streak</div><div>${data.best||0}</div></div>`; }
+
+    // Match history
+    let matchHistory = JSON.parse(localStorage.getItem('ttt_history')||'[]');
+    function pushHistory(result){ const item = { time: new Date().toLocaleTimeString(), board: [...state.board], result }; matchHistory.unshift(item); localStorage.setItem('ttt_history', JSON.stringify(matchHistory)); renderHistory();
+
+// Clear History Button
+const clearBtn = document.getElementById('clearHistoryBtn');
+clearBtn.addEventListener('click', () => {
+  matchHistory = [];
+  localStorage.setItem('ttt_history', JSON.stringify(matchHistory));
+  renderHistory();
+}); }
+    function renderHistory(){ historyPanel.innerHTML = matchHistory.map(h=>`<div class="hist-item"><strong>${h.result}</strong> — ${h.time}</div>`).join(''); }
+
+    // Timer
+    let timerId=null; function startTimer(){ state.startTs = Date.now(); if(timerId) clearInterval(timerId); timerId = setInterval(()=>{ const s = Math.floor((Date.now()-state.startTs)/1000); q('#timer').textContent = new Date(s*1000).toISOString().substr(14,5); },500); }
+
+    // UI wiring
+    q('#boardSize').addEventListener('change',(e)=> createBoard(parseInt(e.target.value)));
+    qa('[data-mode]').forEach(b=> b.addEventListener('click', (e)=>{ config.mode = e.currentTarget.dataset.mode; qa('[data-mode]').forEach(x=>x.classList.remove('active')); e.currentTarget.classList.add('active'); createBoard(config.size); }));
+    qa('[data-first]').forEach(b=> b.addEventListener('click', (e)=>{ config.first = e.currentTarget.dataset.first; createBoard(config.size); }));
+    q('#aiDifficulty').addEventListener('change',(e)=> config.aiDifficulty = e.target.value);
+    q('#undoBtn').addEventListener('click', undo); q('#redoBtn').addEventListener('click', redo);
+    q('#restartBtn').addEventListener('click', ()=> animatedReset()); q('#newGameBtn').addEventListener('click', ()=> createBoard(config.size));
+    q('#soundToggle').addEventListener('click', ()=>{ config.sound = !config.sound; q('#soundToggle').textContent = 'Sound: ' + (config.sound? 'On':'Off'); });
+    q('#themeSelect').addEventListener('change',(e)=>{ document.body.classList.remove('light','neon'); const v = e.target.value; if(v==='light') document.body.classList.add('light'); else if(v==='neon') document.body.classList.add('neon'); });
+    q('#floatingRestart').addEventListener('click', ()=> animatedReset());
+
+    // keyboard mapping
+    window.addEventListener('keydown',(e)=>{ if(document.activeElement && document.activeElement.tagName==='INPUT') return; const mapping = {'1':6,'2':7,'3':8,'4':3,'5':4,'6':5,'7':0,'8':1,'9':2}; if(mapping[e.key]!==undefined && config.size===3){ onCellClick(mapping[e.key]); } });
+
+    // init
+    function init(){ renderHistory(); renderLeaderboard(); createBoard(config.size); resizeFx(); }
+    init();
+
+    // PWA - service worker (scaffold)
+    if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+  </script>
+</body>
+</html>
